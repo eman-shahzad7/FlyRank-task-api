@@ -1,14 +1,19 @@
+import os
+
+from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
-from app.repository import InMemoryTaskRepository
+from app.postgres_repository import PostgresTaskRepository
 from app.routes import build_router
 from app.service import NotFoundError, TaskService, ValidationError
 
+load_dotenv()  # reads .env when running locally; harmless inside Docker
+
 app = FastAPI(title="Task API", version="3.0")
 
-# The ONE place that decides which storage is used
-repo = InMemoryTaskRepository()
+# The ONE line that changed: InMemoryTaskRepository() -> PostgresTaskRepository(...)
+repo = PostgresTaskRepository(os.environ["DATABASE_URL"])
 service = TaskService(repo)
 app.include_router(build_router(service))
 
